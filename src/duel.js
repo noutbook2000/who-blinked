@@ -1,4 +1,4 @@
-// The rules of a match between player 0 (left, yellow) and player 1 (right, blue). Time comes from outside.
+// The rules of a match between player 0 (left, red) and player 1 (right, blue). Time comes from outside.
 export const RULES = {
   hold: 650,     // a blink stays on the screen this long: a real one is over before anybody can react
   reload: 1300,  // the price of a shot into open eyes

@@ -46,7 +46,7 @@ function glasses(g, away, z) {
 }
 /** One eye, the nose on the left of it and the temple on the right. */
 function eye(g, it, o, look) {
-  const w = 62, top = -24 * o * it.tall + 9 * (1 - o), low = 14 - 3 * (1 - o), up = [[-w - 2, 8], [-8, top * 2 - 4], [w + 6, 0]], down = [[-w, 8], [4, low * 2 + 3], [w + 2, 1]];
+  const w = 62, shut = 1 - o, top = -24 * o * it.tall + 16 * shut, low = 14 + 2 * shut, up = [[-w - 2, 8], [-8, top * 2 - 4], [w + 6, 0]], down = [[-w, 8], [4, low * 2 + 3], [w + 2, 1]];
   fog(g, 6, -20, 112, 8, 0.6); fog(g, -w + 4, -12, 44, 8, 0.5); fog(g, w + 4, -14, 50, 8, 0.45); fog(g, 0, 26, 60, 20, 0.28);
   const shape = () => { g.beginPath(); g.moveTo(...up[0]); g.quadraticCurveTo(...up[1], ...up[2]); g.quadraticCurveTo(...down[1], ...down[0]); g.closePath(); };
   if (o > 0.06) {
@@ -56,13 +56,18 @@ function eye(g, it, o, look) {
     g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 11.5, 0, 7); g.fill();
     if (it.ring) { g.strokeStyle = '#fff'; g.lineWidth = 3.6; g.beginPath(); g.arc(x, y, 8.4, 0, 7); g.stroke(); } else { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 9, y - 9, 6.4, 5.2, -0.6, 0, 7); g.fill(); g.globalAlpha = 0.7; g.beginPath(); g.arc(x + 8, y + 9, 2.2, 0, 7); g.fill(); g.globalAlpha = 1; }
     g.strokeStyle = '#000'; for (const [k, a] of [[26, 0.16], [15, 0.24]]) { g.globalAlpha = a; g.lineWidth = k; g.beginPath(); g.moveTo(...up[0]); g.quadraticCurveTo(...up[1], ...up[2]); g.stroke(); } g.globalAlpha = 1; g.restore();
-  } else { fog(g, 0, -8, 50, 255, 0.75); }
+  } else { fog(g, 4, -6, 46, 255, 0.85); }
   // The lid, thicker towards the temple, and the fold above it.
   g.fillStyle = '#060606'; g.beginPath(); g.moveTo(-w - 5, 10); g.quadraticCurveTo(-8, top * 2 - 15, w + 17, -6); g.quadraticCurveTo(-2, top * 2 + 5, -w - 5, 10); g.fill();
-  if (it.brow !== 'heavy') fold(g, [[-w + 4, -8 + 6 * (1 - o)], [-4, top * 1.5 - 32], [w + 16, -16]], 3, 0.9); else fold(g, [[-w - 4, -8], [6, top * 1.2 - 26], [w + 22, 2]], 6, 1);
+  if (it.brow !== 'heavy') fold(g, [[-w + 4, -8 + 2 * shut], [-4, -36 * o * it.tall - 32 - 16 * shut], it.lashes ? [w - 4, -27 + 6 * shut] : [w + 16, -16]], 3, 0.9); else fold(g, [[-w - 4, -8], [6, top * 1.2 - 26 - 30 * shut], [w + 22, 2 - 8 * shut]], 6, 1);
   fold(g, down, 2.6, 0.85); if (o > 0.06) { g.globalAlpha = 0.5; g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-w + 14, 16); g.quadraticCurveTo(6, low * 2 + 12, w - 8, 9); g.stroke(); g.globalAlpha = 1; }
-  const hair = Math.max(it.lashes ?? 0, o < 0.3 ? 0.55 : 0); g.strokeStyle = '#060606'; // shut eyes show their lashes, whoever they belong to
-  if (hair) for (let k = 0; k < 13; k++) { const a = 0.18 + k * 0.064, [x, y] = curve(up, a), l = (6 + 12 * a) * hair * (0.8 + dice(k) * 0.4), d = o > 0.3 ? -1 : 0.9; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.2, y + l * 0.6 * d, x + l * (a - 0.1), y + l * 1.15 * d); g.stroke(); }
+  // Lashes: open, they sweep out past the corner of the eye; shut, they hang from the whole lid and turn up at the ends. Shut eyes show them whoever they belong to.
+  const closed = o < 0.3, hair = Math.max(it.lashes ?? 0, closed ? 0.62 : 0), many = closed ? 12 : 8; g.fillStyle = '#060606';
+  if (hair && !closed) { fog(g, w - 2, -26, 34, 255, 0.5 * hair); g.fillStyle = '#060606'; } // clean skin behind them, or they drown in the engraving
+  if (hair) for (let k = 0; k < many; k++) {
+    const a = closed ? 0.1 + (k / (many - 1)) * 0.86 : 0.5 + (k / (many - 1)) * 0.48, [x, y] = curve(up, a), l = (closed ? 13 + 10 * a : 12 + 28 * (a - 0.42)) * hair * (0.86 + dice(k) * 0.28), out = closed ? (a - 0.32) * 1.25 : 0.35 + (a - 0.5) * 1.7, t = closed ? 1 : -1, n = closed ? 2.4 : 3.2;
+    const tip = [x + l * out, y + l * (closed ? 0.95 : -0.95 + (a - 0.5) * 0.9)], bend = [x + l * out * (closed ? 0.2 : 0.75), y + l * (closed ? 0.8 : -0.25)]; g.beginPath(); g.moveTo(x - n, y - t); g.quadraticCurveTo(bend[0] - n * 0.8, bend[1], ...tip); g.quadraticCurveTo(bend[0] + n * 0.8, bend[1], x + n, y - t); g.closePath(); g.fill();
+  }
   if (it.feet) for (const [y, dx, dy] of [[-10, 38, -14], [-1, 46, 2], [8, 40, 18], [16, 28, 26]]) fold(g, [[w + 16, y], [w + 24 + dx * 0.4, y + dy * 0.3], [w + 18 + dx, y + dy]], 2.4, 0.9);
   if (it.bags || it.old > 0.5) { fold(g, [[-w + 2, 24], [2, 50], [w - 2, 20]], it.bags ? 5 : 3, 0.9); if (it.bags) { fold(g, [[-w + 12, 38], [6, 66], [w - 8, 34]], 3.4, 0.8); fog(g, 0, 32, 42, 30, 0.35); } }
   brow(g, BROWS[it.brow], it.brow === 'heavy' ? 1.35 : it.brow === 'thin' ? 0.62 : 1);

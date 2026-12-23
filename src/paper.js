@@ -2,15 +2,16 @@
 const INK = '#120f10';
 const p2 = (a, r, x = 0, y = 0) => `${(Math.cos(a) * r + x).toFixed(1)} ${(Math.sin(a) * r + y).toFixed(1)}`;
 
-/** A shot through paper around 0, 0, as [path, colour] from the bottom up: tears, the shadow, the torn edge bent towards us, its folds, the hole. */
+/** A shot through paper around 0, 0, as [path, colour] from the bottom up: tears, the shadow, the torn edge bent towards us, its creases, the hole.
+ *  Even flaps all round read as the petals of a flower, so the edge is thin, its flaps are uneven, and it is torn out to one side. */
 export function hole(size, dice = Math.random) {
-  const many = 8, wild = [...Array(many)].map(() => 0.55 + dice() * 0.9), all = wild.reduce((a, b) => a + b), rim = []; let a = dice() * 7;
-  for (const w of wild) { const next = a + (w / all) * 6.283, tip = a + (next - a) * (0.25 + dice() * 0.5); rim.push({ valley: a, low: size * (0.68 + dice() * 0.12), tip, high: size * (0.86 + (dice() < 0.4 ? 0.65 : 0.25) * dice() + 0.08), next }); a = next; }
+  const big = size >= 46, many = big ? 9 : 6, wild = [...Array(many)].map(() => 0.35 + dice() * 1.4), all = wild.reduce((a, b) => a + b), rim = [], side = dice() * 6.283, pull = (x) => 0.34 * Math.max(0, Math.cos(x - side)) ** 2; let a = dice() * 7;
+  for (const w of wild) { const next = a + (w / all) * 6.283, tip = a + (next - a) * (0.25 + dice() * 0.5); rim.push({ valley: a, low: size * (0.72 + pull(a) + dice() * 0.08), tip, high: size * (0.84 + pull(tip) * 1.5 + dice() * 0.1), next }); a = next; }
   const edge = (grow, dx = 0, dy = 0) => `M${rim.map((r) => [p2(r.valley, r.low * grow, dx, dy), p2((r.valley + r.tip) / 2 + 0.05, (r.low + r.high) * 0.48 * grow, dx, dy), p2(r.tip, r.high * grow, dx, dy), p2(r.tip + 0.09, r.high * 0.9 * grow, dx, dy)].join('L')).join('L')}Z`;
-  const inside = [...Array(14)].map((_, i) => [(i / 14) * 6.283, size * (0.44 + dice() * 0.12)]), core = `M${inside.map(([x, r]) => p2(x, r)).join('L')}Z`;
-  const tears = rim.filter(() => dice() < 0.6).map((r) => { const l = size * (1.35 + dice() * 1.1), bend = r.valley + (dice() - 0.5) * 0.24; return `M${p2(r.valley - 0.12, size * 0.6)}L${p2(bend - 0.02, l * 0.6)}L${p2(r.valley + (dice() - 0.5) * 0.16, l)}L${p2(bend + 0.035, l * 0.57)}L${p2(r.valley + 0.1, size * 0.6)}Z`; }).join('');
-  const folds = rim.map((r) => `M${p2(r.valley - 0.05, size * 0.45)}L${p2(r.valley, r.low * 0.98)}L${p2(r.valley + 0.09, size * 0.45)}ZM${p2(r.tip + 0.02, size * 0.5)}L${p2(r.tip + 0.05, r.high * 0.86)}L${p2(r.next - 0.05, r.low * 0.95)}L${p2(r.tip + (r.next - r.tip) * 0.75, size * 0.72)}Z`).join('');
-  return [[tears, INK], [edge(1.05, size * 0.05, size * 0.08), INK], [edge(1), '#fff'], [folds, INK], [core, INK]];
+  const inside = [...Array(big ? 17 : 11)].map((_, i, { length }) => { const x = (i / length) * 6.283; return [x, size * (0.5 + pull(x) * 0.7 + dice() * 0.13)]; }), core = `M${inside.map(([x, r]) => p2(x, r)).join('L')}Z`, W = big ? 1.1 : 1.7;
+  const tears = rim.filter(() => dice() < 0.55).map((r) => { const l = size * (1.35 + dice() * 1.1), bend = r.valley + (dice() - 0.5) * 0.24; return `M${p2(r.valley - 0.12 * W, size * 0.6)}L${p2(bend - 0.02 * W, l * 0.6)}L${p2(r.valley + (dice() - 0.5) * 0.16, l)}L${p2(bend + 0.035 * W, l * 0.57)}L${p2(r.valley + 0.1 * W, size * 0.6)}Z`; }).join('');
+  const creases = big ? rim.map((r) => { const k = 0.8 + dice() * 0.12, x = r.valley + (dice() - 0.5) * 0.1; return `M${p2(x - 0.045, size * 0.5)}L${p2(x + 0.02, r.low * k)}L${p2(x + 0.05, size * 0.5)}Z`; }).join('') + rim.filter((r) => r.next - r.valley > 0.75).map((r) => `M${p2(r.tip + 0.1, r.high * 0.8)}L${p2(r.tip + 0.16, r.high * 0.84)}L${p2(r.next - 0.16, r.low * 0.93)}L${p2(r.next - 0.12, r.low * 0.87)}Z`).join('') : '';
+  return [[tears, INK], [edge(big ? 1.05 : 1.08, size * 0.05, size * 0.08), INK], [edge(1), '#fff'], [creases, INK], [core, INK]];
 }
 export const holeSvg = (parts) => parts.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('');
 export const drawHole = (g, parts) => { for (const [d, c] of parts) { g.fillStyle = c; g.fill(new Path2D(d)); } };

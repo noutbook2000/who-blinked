@@ -3,7 +3,7 @@ const INK = '#120f10', BRASS = '#ffd447', deg = Math.PI / 180, at = (a, r, x = 5
 const arc = (from, to, r, x, y) => `M${at(from, r, x, y)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to, r, x, y)}`;
 const ring = (text, r, x, y, from, step, size) => [...text].map((c, i) => { const a = from + i * step, [px, py] = at(a, r, x, y).split(' '); return `<text x="${px}" y="${py}" font-size="${size}" transform="rotate(${a} ${px} ${py})">${c}</text>`; }).join('');
 const BODY = `M${[0, 1, 2, 3, 4, 5].map((k) => { const a = k * 60 + 30; return `${k ? 'L' : ''}${at(a - 9.6, 49)}A9 9 0 0 0 ${at(a + 9.6, 49)}A49 49 0 0 1 ${at(a + 50.4, 49)}`; }).join('')}Z`;
-const RATCHET = `M${[0, 1, 2, 3, 4, 5].map((k) => `${k ? 'L' : ''}${at(k * 60, 10)}L${at(k * 60 + 5, 6.4)}Q${at(k * 60 + 30, 6.6)} ${at(k * 60 + 60, 10)}`).join('')}Z`; // the teeth that turn the drum
+const RATCHET = `M${[0, 1, 2, 3, 4].map((k) => `${k ? 'L' : ''}${at(k * 72, 10.4)}L${at(k * 72 + 4, 5.8)}Q${at(k * 72 + 34, 6.4)} ${at(k * 72 + 72, 10.4)}`).join('')}Z`; // the teeth that turn the drum: five, because six small ones read as a six-pointed star
 
 function chamber(k, full, fresh, colour) {
   const a = k * 60, [x, y] = at(a, 30).split(' ').map(Number), hollow = `<circle cx="${x}" cy="${y}" r="12.6" fill="${colour}"/><path d="${arc(-150, 60, 11.2, x, y)}" stroke="${INK}" stroke-width="2.8"/><path d="${arc(-128, 38, 8.8, x, y)}" stroke="${INK}" stroke-width=".9"/>`; if (!full) return hollow;

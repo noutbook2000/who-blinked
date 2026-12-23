@@ -256,17 +256,26 @@ addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') stirred(
 document.addEventListener('visibilitychange', () => { rest(document.hidden); if (document.hidden) return; if (cam.srcObject) navigator.wakeLock?.request('screen').catch(() => { /* never mind */ }); chairs.forget(); if (stage === 'duel' || stage === 'steady') steady(); });
 addEventListener('pointermove', (e) => { if (!cam.srcObject) gazeAt = (e.clientX / innerWidth - 0.5) * 2; });
 
+const fixed = (n) => () => { const s = Math.sin((n += 1) * 91.7) * 9871.3; return s - Math.floor(s); }; // the same hole every time
 // Below the first screen two pairs stare at each other, and one more pair of eyes shows the rules.
 const RULE = {
-  load: ['rival', (t) => (t % 1000 < 230 ? [0, 0] : [0.95, 0.95])], stare: ['guest', () => [1, 1]], shoot: ['gunman', () => [0, 0]],
-  bluff: ['host', (t) => (t % 3400 < 800 ? [0.95, 0] : t % 3400 > 1700 && t % 3400 < 2600 ? [0.4, 0.4] : [0.95, 0.95])], stay: ['clerk', () => [0.92, 0.92]],
+  load: ['rival', (t) => (t % 1000 < 230 && blinks(t) ? [0, 0] : [0.95, 0.95])], stare: ['guest', () => [1, 1]], shoot: ['gunman', (t) => (t % 3600 > 900 ? [0, 0] : [0.92, 0.92])],
+  bluff: ['host', (t) => (t % 4200 < 900 ? [0.95, 0] : t % 4200 > 1900 && t % 4200 < 2900 ? [0.4, 0.4] : [0.95, 0.95])], stay: ['clerk', () => [0.92, 0.92]],
 };
-const small = [...document.querySelectorAll('article canvas, #how canvas')].map((c, i) => { const it = { c, who: c.dataset.who, rule: c.dataset.rule, actor: new Actor(260), next: 1500 + i * 900, seen: false }; new IntersectionObserver(([x]) => { it.seen = x.isIntersecting; }).observe(c); return it; }), presses = [new Press(), new Press()], mark = hole(74, ((n) => () => { const s = Math.sin((n += 1) * 91.7) * 9871.3; return s - Math.floor(s); })(4));
+// What lies next to each rule, as [how it stands at that moment, how that is drawn].
+const blinks = (t) => (Math.floor(t / 1000) + 5) % 8, rings = (n) => `<svg class="score" viewBox="0 0 100 44">${[0, 1].map((k) => `<circle cx="${25 + k * 50}" cy="22" r="17" fill="${k < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="6"/>`).join('')}</svg>`;
+const THING = {
+  load: [(t) => Math.min(6, blinks(t)), (n) => drum(n, '#fff', '')], stare: [() => 0, () => '0.65 s'], shoot: [() => 0, () => (touch ? '<kbd>Tap</kbd>' : KEYS.map((k) => `<kbd>${k}</kbd>`).join(''))],
+  bluff: [(t) => (t % 4200 > 450 && t % 4200 < 1800) || t % 4200 > 2350, (yes) => `<kbd class="missed${yes ? '' : ' not'}">Missed</kbd>`], stay: [(t) => Math.min(2, Math.floor(t / 1100) % 5), rings],
+};
+for (const c of document.querySelectorAll('#how canvas')) { const i = document.createElement('i'); i.ariaHidden = 'true'; c.nextElementSibling.firstElementChild.after(i); }
+const small = [...document.querySelectorAll('article canvas, #how canvas')].map((c, i) => { const it = { c, who: c.dataset.who, rule: c.dataset.rule, actor: new Actor(260), next: 1500 + i * 900, seen: false }; new IntersectionObserver(([x]) => { it.seen = x.isIntersecting; }).observe(c); return it; }), presses = [new Press(), new Press()], mark = hole(66, fixed(41));
 function smallEyes(t) {
   for (const x of small) {
     if (!x.seen) continue; if (x.rule) {
-      const [who, open] = RULE[x.rule], g = presses[1].stamp(x.c, [1, 1, 1], (s) => { drawEyes(s, who, open(t), x.rule === 'stay' ? Math.sin(t / 700) * 0.9 : 0); s.pose.zoom = 1.3; });
-      if (g && x.rule === 'shoot') { const k = x.c.height / 420; g.save(); g.translate(x.c.width / 2, x.c.height * 0.42); g.scale(k, k); drawHole(g, mark); g.restore(); }
+      const [who, open] = RULE[x.rule], g = presses[1].stamp(x.c, PAPER[small.indexOf(x) % 2], (s) => { drawEyes(s, who, open(t), x.rule === 'stay' ? Math.sin(t / 700) * 0.9 : 0); s.pose.zoom = 1.3; }), [state, picture] = THING[x.rule], n = state(t);
+      if (n !== x.thing) { x.thing = n; x.c.nextElementSibling.querySelector('i').innerHTML = picture(n); }
+      if (g && x.rule === 'shoot' && t % 3600 > 1250) { const k = x.c.height / 420; g.save(); g.translate(x.c.width / 2, x.c.height * 0.42); g.scale(k, k); drawHole(g, mark); g.restore(); }
       continue;
     }
     if (t > x.next) { x.actor.act(Math.random() < 0.8 ? 'blink' : 'wink', t); x.next = t + 2500 + Math.random() * 3500; }
