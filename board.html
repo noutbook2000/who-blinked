@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Who blinked last?</title>
+<!-- The second screen. It talks to the game through this browser alone, so it needs no network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2300aeef'/%3E%3Cpath d='M3 15q13 9 26 0' fill='none' stroke='%23120f10' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="board">
+<header><h1 id="big">Who blinked last?</h1><p>Two chairs, one webcam. You can only hit somebody whose eyes are shut. Two rounds win, and the winner keeps the chair.</p><img class="mark" src="./lib/cloud9/white.svg" alt="Cloud9"></header>
+<div id="now"><div class="seat"></div><p aria-live="polite"><b></b><span></span></p><div class="seat"></div></div>
+<script type="module" src="./src/board.js"></script>
+</body>
+</html>

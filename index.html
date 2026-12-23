@@ -5,7 +5,7 @@
 <!-- The page may talk only to the server it came from, so nothing the camera sees, and no usage statistics, can leave it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iCrjAlM6Seq9/o7nQxee6UJKK7KoAIhhbgnZNUGhmwQ=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'">
 <meta name="description" content="A shootout for two people and one webcam. You can only hit somebody whose eyes are shut.">
-<meta property="og:title" content="Who Blinked?"><meta property="og:description" content="A shootout for two people and one webcam. You can only hit somebody whose eyes are shut."><meta property="og:type" content="website"><meta property="og:url" content="https://noutbook2000.github.io/who-blinked/"><meta property="og:image" content="https://noutbook2000.github.io/who-blinked/docs/cover.jpg?v=2"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Who Blinked?"><meta property="og:description" content="A shootout for two people and one webcam. You can only hit somebody whose eyes are shut."><meta property="og:type" content="website"><meta property="og:url" content="https://noutbook2000.github.io/who-blinked/"><meta property="og:image" content="https://noutbook2000.github.io/who-blinked/docs/cover.jpg?v=3"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5a36'/%3E%3Cpath d='M3 15q13 9 26 0' fill='none' stroke='%23120f10' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
 // One lost file must not leave a booth with a dead page: load everything again, a little later each time.
@@ -21,12 +21,13 @@ addEventListener('error', (e) => {
 <div id="game">
   <div class="half" id="top"><canvas></canvas></div>
   <div class="half" id="bottom"><canvas></canvas></div>
-  <main><div id="left"></div><h1 id="big" aria-live="polite">Who blinked?</h1><div id="right"></div><p id="say" aria-live="polite">A shootout for two people and one webcam. You can only hit somebody whose eyes are shut.
-Made for event booths, watch parties and long breaks: no controllers, nothing to install.</p></main>
+  <main><div id="left"></div><h1 id="big" aria-live="polite">Who blinked?</h1><p id="skill"></p><div id="right"></div><p id="say" aria-live="polite">A shootout for two people and one webcam. You can only hit somebody whose eyes are shut.
+A fan game for Cloud9 booths and watch parties: two chairs, one laptop, nothing to install.</p></main>
   <div id="side"></div>
   <div id="tools">
     <button id="leave" title="Leave the match (Esc)" aria-label="Leave the match"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <button id="lens" title="The other camera (C)" aria-label="The other camera" hidden><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button id="second" title="Today’s best on a second screen (B)" aria-label="Today’s best on a second screen"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></button>
     <button id="sound" title="Sound (M)" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="on" d="M17 8q3 4 0 8M20 5q5 7 0 14"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
@@ -35,8 +36,8 @@ Made for event booths, watch parties and long breaks: no controllers, nothing to
 <section id="uses">
   <h2>Where two people have five minutes</h2>
   <div id="places">
-    <article class="red"><canvas data-who="guest"></canvas><h3>At an event booth</h3><p>Choose the queue. The winner keeps the chair, the next one sits down opposite, and the camera starts the match by itself. Nobody has to stand there and explain, or type a name: the best of the day hang on the wall by their eyes.</p></article>
-    <article class="blue"><canvas data-who="fan"></canvas><h3>At a watch party</h3><p>The match is paused and the room has gone back to its phones. One laptop on the bar gives everybody somebody to shout at until the game is back.</p></article>
+    <article class="red"><canvas data-who="guest"></canvas><h3>At a Cloud9 booth</h3><p>Choose the queue. The winner keeps the chair, the next one sits down, and the camera starts the match by itself. Nobody has to explain it or type a name. The best eyes of the day hang on a second screen, where the whole line can see whom to beat.</p></article>
+    <article class="blue"><canvas data-who="fan"></canvas><h3>At a watch party</h3><p>The series is between two maps and the room has gone back to its phones. One laptop on the bar gives everybody somebody to shout at until the next one starts.</p></article>
     <article class="blue"><canvas data-who="host"></canvas><h3>On a stream</h3><p>Two hosts have to decide who goes first. Chat sees every wink and every squint, and the freeze-frame settles the argument.</p></article>
     <article class="red"><canvas data-who="clerk"></canvas><h3>In the office</h3><p>Somebody has to call the client back. Two rounds, no hard feelings, and it works on the laptop that is already open.</p></article>
   </div>
@@ -52,6 +53,7 @@ Made for event booths, watch parties and long breaks: no controllers, nothing to
   </ol>
   <div id="private"><h3>Your eyes stay here</h3><p>The pictures from the webcam are read inside this page and never leave this computer. Nothing is kept, except by the winner’s own choice: in the queue one key hangs their eyes on today’s wall. That one picture stays in this browser, a click blacks it out, and the first start on another day wipes the wall.</p></div>
 </section>
+<footer><img src="./lib/cloud9/white.svg" alt="Cloud9"><p>A fan game for the Cloud9 x JetBrains hackathon Sky’s The Limit 2026. It is not made, owned or endorsed by Cloud9 or JetBrains.</p></footer>
 <video id="cam" playsinline muted></video>
 <script type="module" src="./src/main.js"></script>
 </body>

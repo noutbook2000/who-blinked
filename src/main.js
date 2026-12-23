@@ -51,7 +51,16 @@ function arrange() {
 new ResizeObserver(() => { cut = true; arrange(); }).observe(board); document.fonts.load('100px "League Gothic"').then(() => { cut = true; arrange(); }, () => { /* set in the spare type */ });
 
 // ---------- words, timers and stages ----------
-const tell = (h, p = '') => { if (big.textContent === h && say.textContent === p) return; const fresh = h && big.textContent !== h; big.textContent = h; say.textContent = p; arrange(); if (fresh && !calm && ['steady', 'duel', 'proof', 'intro'].includes(stage)) big.animate(stage === 'proof' ? [{ transform: 'scale(1.16)' }, { transform: 'none' }] : [{ transform: 'scaleY(.03)' }, { transform: 'scaleY(1.07)', offset: 0.65 }, { transform: 'none' }], { duration: stage === 'proof' ? 150 : 210, easing: 'cubic-bezier(.2, .8, .3, 1)' }); };
+const tell = (h, p = '') => { if (big.textContent === h && say.textContent === p) return; const fresh = h && big.textContent !== h; big.textContent = h; say.textContent = p; arrange(); share(); if (fresh && !calm && ['steady', 'duel', 'proof', 'intro'].includes(stage)) big.animate(stage === 'proof' ? [{ transform: 'scale(1.16)' }, { transform: 'none' }] : [{ transform: 'scaleY(.03)' }, { transform: 'scaleY(1.07)', offset: 0.65 }, { transform: 'none' }], { duration: stage === 'proof' ? 150 : 210, easing: 'cubic-bezier(.2, .8, .3, 1)' }); };
+// The second screen is another window of the same browser, so the two talk without any network.
+const air = 'BroadcastChannel' in window ? new BroadcastChannel('who-blinked') : null; let linked = false;
+const share = () => { if (linked) air.postMessage({ stage, words: big.textContent, note: say.textContent, score: duel.score, loser: stage === 'proof' ? duel.rounds.at(-1).loser : null, here: queue?.champion?.id ?? null }); };
+if (air) { air.onmessage = ({ data }) => { if (typeof data !== 'string') return; linked = data === 'hello'; if (linked) share(); if (stage === 'wall' || stage === 'free') wall(); }; addEventListener('pagehide', () => air.postMessage({ stage: 'gone' })); }
+/** Opens at once, or the browser would call it an advertisement, and then moves over if there is somewhere to move. */
+function second() {
+  const w = window.open('./board.html', 'board', `popup,width=${Math.round(screen.availWidth * 0.7)},height=${Math.round(screen.availHeight * 0.7)}`); if (!w || !screen.isExtended) return;
+  window.getScreenDetails?.().then((all) => { const s = all.screens.find((x) => x !== all.currentScreen); if (s) { w.moveTo(s.availLeft, s.availTop); w.resizeTo(s.availWidth, s.availHeight); } }, () => { /* then it is dragged there by hand */ });
+}
 const shutWords = () => calm || big.animate([{ transform: 'none' }, { transform: 'scaleY(.02)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).finished.then((a) => a.cancel()); // the words blink as well
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 const blinkPage = () => { cut = true; lids.forEach((l, i) => l.animate([{ transform: 'none' }, { transform: 'none', offset: 0.25 }, { transform: `translateY(${i ? 101 : -101}%)` }], { duration: 560, easing: 'cubic-bezier(.45, 0, .2, 1)' })); };
@@ -60,7 +69,8 @@ const go = (name, fresh) => { timers.forEach(clearTimeout); timers = []; stage =
 const seconds = (ms, digits = 1) => `${(ms / 1000).toFixed(digits)} s`;
 const touch = matchMedia('(pointer: coarse)').matches;
 const how = () => (touch ? (two ? 'Left taps the top half, right taps the bottom half. Only while the other one’s eyes are shut.' : 'Tap to shoot, only while both his eyes are shut. He winks and squints to fool you.') : two ? `Left shoots with ${KEYS[0]}, right shoots with ${KEYS[1]}. Only while the other one’s eyes are shut.` : 'Shoot with Space, only while both his eyes are shut. He winks and squints to fool you.');
-const buttons = (...list) => { side.replaceChildren(...list.map(([text, fn, look = '']) => { const b = document.createElement('button'); b.textContent = text; b.className = look; b.onclick = (e) => { play('tap'); fn(e); }; return b; })); arrange(); };
+const logo = () => Object.assign(new Image(), { src: './lib/cloud9/white.svg', alt: 'Cloud9', className: 'mark' });
+const buttons = (...list) => { side.replaceChildren(...list.map(([text, fn, look = '']) => { const b = document.createElement('button'); b.textContent = text; b.className = look; b.onclick = (e) => { play('tap'); fn(e); }; return b; })); if (['intro', 'wall', 'free'].includes(stage)) side.prepend(logo()); arrange(); };
 
 function home() {
   go('intro', true); play('air', 0, 0.3); players = []; queue = null; clean(); tell(...intro); scene = { at: now() + 3600, who: 1, step: 0 }; buttons(['Two players', () => start('two')], ['Alone, against the gunman', () => start('alone')], ['A whole queue, winner stays', () => start('queue')]);
@@ -79,7 +89,7 @@ function show(t) {
 const score = (i) => `<svg viewBox="0 0 44 100" role="img" aria-label="${NAME[i]}: ${duel.score[i]}">${[0, 1].map((k) => `<circle cx="22" cy="${25 + k * 50}" r="17" fill="${k < duel.score[i] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="6"/>`).join('')}</svg>`;
 const key = (i) => (!two && !i ? '' : touch ? '<small>Tap</small>' : two ? KEYS[i] : '<small>Space</small>');
 /** The key and the rounds of each player, on that player's own paper. */
-const plates = (missed) => { seats.forEach((x, i) => { x.innerHTML = `<div class="plate${missed === i ? ' empty' : ''}" style="--c:${COLOUR[i]}">${missed === i ? '<small>Missed</small>' : `<span>${key(i)}</span>`}${score(i)}</div>`; }); };
+const plates = (missed, shot) => { seats.forEach((x, i) => { x.innerHTML = `<div class="plate${missed === i ? ' empty' : ''}" style="--c:${COLOUR[i]}">${missed === i ? '<small>Missed</small>' : shot?.winner === i ? `<small class="fast">${seconds(shot.reaction, 2)}</small>` : `<span>${key(i)}</span>`}${score(i)}</div>`; }); };
 function pierce(box, x, y, size) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), parts = hole(size); s.innerHTML = `<g transform="translate(${x} ${y})">${holeSvg(parts)}</g>`; box.append(s); (box.holes ??= []).push({ x, y, parts }); strips[boxes.indexOf(box)].hit = calm ? null : { x, y, size: size * 0.8, at: now() };
 }
@@ -91,7 +101,7 @@ function bang(who) {
   if (calm) return; $('flash').animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); const k = who ? 1 : -1;
   seats[who].firstElementChild?.animate([{ transform: 'none' }, { transform: `translate(${k * 26}px, ${k * -10}px) rotate(${k * 5}deg)`, offset: 0.18 }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2, .8, .3, 1)' });
 }
-const clean = (paper) => { boxes.forEach((b, i) => { b.classList.remove('hit', 'winner'); b.holes = []; strips[i].hit = null; b.querySelectorAll('svg, #film').forEach((x) => x.remove()); }); if (paper) return; seats.forEach((x) => x.replaceChildren()); side.replaceChildren(); $('poster')?.remove(); hanging.el.remove(); };
+const clean = (paper) => { boxes.forEach((b, i) => { b.classList.remove('hit', 'winner'); b.holes = []; strips[i].hit = null; b.querySelectorAll('svg, #film').forEach((x) => x.remove()); }); if (paper) return; seats.forEach((x) => x.replaceChildren()); side.replaceChildren(); $('skill').replaceChildren(); $('poster')?.remove(); hanging.el.remove(); };
 
 // ---------- the webcam ----------
 async function start(mode) {
@@ -170,7 +180,7 @@ function fire(who) {
   if (r.type === 'hit') { play('shot', ear(who)); play('air', 0, 0.03); proof(r); bang(who); }
 }
 function proof(r) {
-  go('proof'); const lost = players[r.loser]; plates();
+  go('proof'); const lost = players[r.loser]; plates(null, two || r.winner ? r : null); // how fast it was is what the winner will tell the others
   const fast = seconds(r.reaction, 2);
   tell(`${two ? NAME[r.loser] : r.winner ? 'He' : 'You'} ${lost.away ? 'looked away' : 'blinked'}`, two ? `${NAME[r.winner]} fired ${fast} later. The stare had lasted ${seconds(r.stare)}.` : r.winner ? `You fired ${fast} later. He had held out for ${seconds(r.stare)}.` : `You held out for ${seconds(r.stare)}.`);
   if (!lost.drawn && !lost.away) film(lost, players[r.winner].box); shootThrough(lost.box, r.loser);
@@ -190,9 +200,10 @@ function tally(r) {
   d.stare = Math.max(d.stare, r.stare); if (two || r.winner) d.reaction = Math.min(d.reaction ?? Infinity, r.reaction); if (r.over) d.matches++; remember('whoBlinked', d); return d;
 }
 async function finish(r, d) {
-  if (queue) { queue.win(r.winner, r.reaction); chairs.forget(); keepWall(); }
+  const best = Math.min(...duel.rounds.filter((x) => x.winner === r.winner).map((x) => x.reaction)); if (queue) { queue.win(r.winner, best); chairs.forget(); keepWall(); }
   const lost = players[r.loser], print = await poster({ wear: sheet.wear, colour: COLOUR[r.loser], paper: PAPER[r.loser], photo: lost.photo, stare: seconds(r.stare), reaction: seconds(r.reaction, 2), by: two ? `the one on the ${NAME[r.winner].toLowerCase()}` : r.winner ? 'you' : 'the gunman' });
   if (stage !== 'proof') return; if (!calm) { rip(board, lost.box, strips[r.loser].picture(), lost.box.holes); play('rip'); } clean(); board.style.setProperty('--c', COLOUR[r.winner]); const holder = document.createElement('div'); holder.id = 'poster'; holder.append(print); board.prepend(holder); boxes[r.winner].classList.add('winner'); again = [false, false]; go('poster', calm); later(430, () => play('slap')); later(900, () => (two || r.winner ? play('win', ear(r.winner)) : play('lose'))); if (!two && !r.winner) later(1700, () => actors[0].act('wink', now()));
+  if (two || r.winner) { const b = document.createElement('b'), what = document.createElement('span'); b.textContent = seconds(best, 2); what.textContent = best <= d.reaction ? 'The fastest shot of the day' : 'The fastest shot of the match'; $('skill').append(b, what); }
   const save = ['Save the poster', () => { const a = document.createElement('a'); a.download = 'who-blinked.png'; a.href = print.toDataURL('image/png'); a.click(); }, 'light'];
   if (queue) { tell(`${NAME[r.winner]} stays`, stays()); buttons(['Same two again', next], save, ...signing()); later(9000, wall); return; }
   tell(two ? `${NAME[r.winner]} wins` : r.winner ? 'You win' : 'The gunman wins', `${duel.score[r.winner]} to ${duel.score[r.loser]}. ${numbers(d)}${two && !touch ? ` Press ${KEYS.join(' and ')} for a rematch.` : ''}`);
@@ -209,7 +220,7 @@ function wall() {
   const runs = queue.wall(), c = queue.champion, name = runs.length ? 'wall' : 'free'; clean(); document.body.classList.toggle('both', !c); board.style.setProperty('--c', COLOUR[c ? 1 - c.seat : 1]); go(name, stage !== name);
   if (runs.length) { board.prepend(hanging.el); hanging.show(runs, c); } waiting();
   const clear = (e) => { if (e.target.dataset.sure) { queue = new Queue(); keepWall(); wall(); } else { e.target.dataset.sure = 'yes'; e.target.textContent = 'Really clear it?'; } };
-  buttons(['Start now', next], ...(runs.length ? [['Clear the wall', clear, 'light']] : []), ...signing());
+  buttons(['Start now', next], ...(runs.length ? [['Clear the wall', clear, 'light']] : []), ...signing(), ...(linked || touch || runs.length ? [] : [['Second screen', second, 'light']]));
 }
 function waiting() {
   const c = queue.champion, here = chairs.here.filter(Boolean).length;
@@ -234,8 +245,8 @@ function usher(seats) { // `seats` are the faces, left and right
 // ---------- keys, touch and the drawn eyes ----------
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && stage !== 'intro') return home(); if (e.repeat) return;
-  const tool = { KeyM: 'sound', KeyF: 'full', KeyC: 'lens' }[e.code]; if (tool) return $(tool).hidden || $(tool).click();
-  if (stage === 'intro' && /^(Digit|Numpad)[123]$/.test(e.code)) return side.children[Number(e.code.at(-1)) - 1].click();
+  const tool = { KeyM: 'sound', KeyF: 'full', KeyC: 'lens', KeyB: 'second' }[e.code]; if (tool) return $(tool).hidden || $(tool).click();
+  if (stage === 'intro' && /^(Digit|Numpad)[123]$/.test(e.code)) return side.querySelectorAll('button')[Number(e.code.at(-1)) - 1].click();
   const who = two ? ['KeyA', 'KeyL'].indexOf(e.code) : e.code === 'Space' ? 1 : -1; if (who < 0) return;
   if (stage === 'duel') { e.preventDefault(); fire(who); }
   if (stage === 'steady') { e.preventDefault(); play('cock', ear(who)); if (!calm) seats[who].firstElementChild?.animate([{ transform: 'none' }, { transform: `translateY(${who ? 14 : -14}px)`, offset: 0.3 }, { transform: 'none' }], { duration: 200 }); } // trying the key does no harm
@@ -246,7 +257,7 @@ addEventListener('keydown', (e) => {
 board.addEventListener('pointerdown', (e) => { if (stage === 'duel' && !e.target.closest('#tools')) fire(two ? Number(e.clientY > innerHeight / 2) : 1); });
 
 // ---------- leave, camera, sound, full screen ----------
-$('leave').onclick = home; $('lens').onclick = lens; const full = $('full'); full.hidden = !document.fullscreenEnabled;
+Object.assign($('second'), { onclick: second, hidden: touch }); $('leave').onclick = home; $('lens').onclick = lens; const full = $('full'); full.hidden = !document.fullscreenEnabled;
 $('sound').onclick = () => { quiet = !quiet; mute(quiet); $('sound').ariaPressed = String(!quiet); };
 full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { /* the browser said no */ });
 $('tools').addEventListener('click', (e) => e.target.closest('button')?.blur()); // or the next Space would press it again

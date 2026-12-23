@@ -1,0 +1,6 @@
+The Cloud9 logo in this folder is a trademark of Cloud9. It comes unchanged from the logo folder that Cloud9
+keeps open to everybody: https://drive.google.com/drive/folders/1LWdDEt-U6a-RLZz950R20WuqQYGX_JFq
+It is not covered by the MIT licence of this project.
+
+Who Blinked? is a fan game made for the Cloud9 x JetBrains hackathon Sky's The Limit 2026.
+It is not made, owned or endorsed by Cloud9 or JetBrains.
