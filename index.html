@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Who Blinked?</title>
+<!-- The page may talk only to the server it came from, so nothing the camera sees, and no usage statistics, can leave it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iCrjAlM6Seq9/o7nQxee6UJKK7KoAIhhbgnZNUGhmwQ=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'">
+<meta name="description" content="A shootout for two people and one webcam. You can only hit somebody whose eyes are shut.">
+<meta property="og:title" content="Who Blinked?"><meta property="og:description" content="A shootout for two people and one webcam. You can only hit somebody whose eyes are shut."><meta property="og:type" content="website"><meta property="og:url" content="https://noutbook2000.github.io/who-blinked/"><meta property="og:image" content="https://noutbook2000.github.io/who-blinked/docs/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5a36'/%3E%3Cpath d='M3 15q13 9 26 0' fill='none' stroke='%23120f10' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+// One lost file must not leave a booth with a dead page: load everything again, a little later each time.
+addEventListener('error', (e) => {
+  if (!['SCRIPT', 'LINK'].includes(e.target.tagName)) return;
+  let n = 9; try { n = Number(sessionStorage.tries ?? 0); sessionStorage.tries = n + 1; } catch { /* a private window gets one chance */ }
+  if (n < 6) setTimeout(() => location.reload(), 300 + n * 500); else document.getElementById('say').textContent = 'A part of the game did not arrive. Check the connection and reload the page.';
+}, true);
+</script>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-stage="intro">
+<div id="game">
+  <div class="half" id="top"><canvas></canvas></div>
+  <div class="half" id="bottom"><canvas></canvas></div>
+  <main><div id="left"></div><h1 id="big" aria-live="polite">Who blinked?</h1><div id="right"></div><p id="say" aria-live="polite">A shootout for two people and one webcam. You can only hit somebody whose eyes are shut.
+Made for event booths, watch parties and long breaks: no controllers, nothing to install.</p></main>
+  <div id="side"></div>
+  <div id="tools">
+    <button id="leave" title="Leave the match (Esc)" aria-label="Leave the match"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button id="lens" title="The other camera (C)" aria-label="The other camera" hidden><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button id="sound" title="Sound (M)" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="on" d="M17 8q3 4 0 8M20 5q5 7 0 14"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </div>
+</div>
+<div id="lids"><i></i><i></i></div><div id="flash"></div>
+<section id="uses">
+  <h2>Where two people have five minutes</h2>
+  <div id="places">
+    <article class="red"><canvas data-who="guest"></canvas><h3>At an event booth</h3><p>Choose the queue. The winner keeps the chair, the next one sits down opposite, and the camera starts the match by itself. Nobody has to stand there and explain, or type a name: the best of the day hang on the wall by their eyes.</p></article>
+    <article class="blue"><canvas data-who="fan"></canvas><h3>At a watch party</h3><p>The match is paused and the room has gone back to its phones. One laptop on the bar gives everybody somebody to shout at until the game is back.</p></article>
+    <article class="blue"><canvas data-who="host"></canvas><h3>On a stream</h3><p>Two hosts have to decide who goes first. Chat sees every wink and every squint, and the freeze-frame settles the argument.</p></article>
+    <article class="red"><canvas data-who="clerk"></canvas><h3>In the office</h3><p>Somebody has to call the client back. Two rounds, no hard feelings, and it works on the laptop that is already open.</p></article>
+  </div>
+</section>
+<section id="how">
+  <h2>The rules</h2>
+  <ol>
+    <li><canvas data-rule="load"></canvas><b>Load</b><span>Blink six times. Every blink puts a round into the drum.</span></li>
+    <li><canvas data-rule="stare"></canvas><b>Stare</b><span>Close your eyes for a moment and the screen holds them shut for two thirds of a second.</span></li>
+    <li><canvas data-rule="shoot"></canvas><b>Shoot</b><span>Only while the other one’s eyes are shut. Shoot into open eyes and you have to reload.</span></li>
+    <li><canvas data-rule="bluff"></canvas><b>Bluff</b><span>A wink or a squint is not a blink. Make them waste the shot.</span></li>
+    <li><canvas data-rule="stay"></canvas><b>Stay</b><span>Two rounds win. In a queue the winner keeps the chair until somebody better sits down.</span></li>
+  </ol>
+  <p>The pictures from the webcam are read inside this page and never leave this computer. Nothing is kept, except by the winner’s own choice: in the queue one key hangs their eyes on today’s wall. That one picture stays in this browser, a click blacks it out, and the first start on another day wipes the wall.</p>
+</section>
+<video id="cam" playsinline muted></video>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
