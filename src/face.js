@@ -33,7 +33,7 @@ export function trace(g, f) {
   f.ink.forEach((e, n) => {
     const [O, I] = [e.up[0], e.up.at(-1)], L = Math.hypot(I[0] - O[0], I[1] - O[1]), ex = [(I[0] - O[0]) / L, (I[1] - O[1]) / L], turn = ex[0] < 0 ? -1 : 1, ey = [-ex[1] * turn, ex[0] * turn];
     const at = ([x, y], out, down) => [x - ex[0] * L * out + ey[0] * L * down, y - ex[1] * L * out + ey[1] * L * down]; // `out` is towards the temple
-    const open = f.shut ? 0 : Math.min(1, Math.max(0, (f.now?.[n] ?? 1) - 0.42) / 0.25), hill = (s) => Math.sin(Math.PI * s);
+    const open = f.shut ? 0 : Math.min(1, Math.max(0, ((f.drawn ?? f.now)?.[n] ?? 1) - 0.42) / 0.25), hill = (s) => Math.sin(Math.PI * s);
     const fog = (c, r, tone, a) => { const s = g.createRadialGradient(...c, 0, ...c, r); s.addColorStop(0, `rgba(${tone},${tone},${tone},${a})`); s.addColorStop(1, `rgba(${tone},${tone},${tone},0)`); g.fillStyle = s; g.fillRect(c[0] - r, c[1] - r, r * 2, r * 2); };
     const fold = (pts, width, dark) => { g.strokeStyle = '#0c0c0c'; for (const [k, a] of [[4.5, 0.1], [2.4, 0.2], [1, 0.8]]) { g.globalAlpha = a * dark; g.lineWidth = L * width * k; g.beginPath(); smooth(g, pts); g.stroke(); } g.globalAlpha = 1; };
     /** A stroke that swells towards the temple, the way a lid does. */

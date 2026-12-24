@@ -79,7 +79,7 @@ There is no build step and no framework: plain JavaScript modules, Canvas, WebGL
 
 | File | What it does |
 | --- | --- |
-| `src/lids.js` | Tells a blink from a wink and a squint. It compares each eye with how that person usually keeps it, so narrow eyes are not punished. |
+| `src/lids.js` | Tells a blink from a wink and a squint. It compares each eye with how that person usually keeps it, so narrow eyes are not punished, and with how it looked a moment ago, so a wink can be held as long as one likes. |
 | `src/duel.js` | The referee: who shot whom, and when |
 | `src/queue.js` | Who sits, who has left, whose turn it is |
 | `src/camera.js` | Finds up to two faces with MediaPipe Face Landmarker, on the device |

@@ -31,6 +31,20 @@ test('narrow eyes are not shut eyes: everybody has a level of their own', () => 
 test('a wink is a bluff and not a blink', () => {
   const l = new Lids(); stare(l, 0, 30); assert.deepEqual(stare(l, 990, 6, [0.3, 0.05]), ['wink']);
 });
+const look = (k) => Array.from({ length: 60 }, (_, i) => 90 + 50 * Math.sin(i * (k ? 0.2 : 0.7) + k)); // an open eye and a shut one
+test('a shy wink stays a wink, however long it is held', () => { // the camera says 0.42 and 0.74 of the usual where the truth is 0 and 1
+  const l = new Lids(); for (let i = 0; i < 30; i++) l.feed(i * 33, [0.3, 0.3], [look(0), look(0)]); const got = [];
+  for (let i = 30; i < 70; i++) { const e = l.feed(i * 33, [0.222, 0.126], [look(0), look(2)]); if (e) got.push(e.type); }
+  assert.deepEqual(got, ['wink']); assert.equal(l.drawn[1], 0); assert.ok(l.drawn[0] >= 0.76);
+});
+test('both eyes half shut are not a wink, and a real blink is never taken for one', () => {
+  const l = new Lids(); for (let i = 0; i < 30; i++) l.feed(i * 33, [0.3, 0.3], [look(0), look(0)]); const got = [];
+  for (let i = 30; i < 34; i++) { const e = l.feed(i * 33, [0.06, 0.03], [look(2), look(2)]); if (e) got.push(e.type); }
+  assert.deepEqual(got, ['shut']); assert.deepEqual(l.drawn, [0, 0]);
+});
+test('one eye that opens after a blink ends the blink', () => {
+  const l = new Lids(); stare(l, 0, 30); stare(l, 990, 3, [0.03, 0.03]); assert.deepEqual(stare(l, 1089, 3, [0.29, 0.03]), ['open']); assert.equal(l.drawn[1], 0);
+});
 test('one half-shut picture is forgiven, two in a row are not', () => {
   const l = new Lids(); stare(l, 0, 30); assert.deepEqual(stare(l, 990, 1, [0.17, 0.17]), []); assert.deepEqual(stare(l, 1023, 5), []); assert.deepEqual(stare(l, 1188, 2, [0.17, 0.17]), ['shut']);
 });

@@ -131,7 +131,7 @@ function picture(t) {
   live().forEach((p, k) => {
     const f = seen[k]; if (stage === 'proof') return;
     if (!f) { p.lost++; if (stage === 'duel' && p.lost > 14) { p.away = true; shut(p); } return; }
-    if (p.away && !p.lids.closed) duel.open(p.i, now()); p.lost = 0; p.away = false; p.wide = f.wide; const e = p.lids.feed(t, f.lids); f.now = p.lids.now; f.shut = !!p.lids.closed; const held = duel.live && duel.isShut(p.i, now());
+    if (p.away && !p.lids.closed) duel.open(p.i, now()); p.lost = 0; p.away = false; p.wide = f.wide; const e = p.lids.feed(t, f.lids, f.looks); f.now = p.lids.now; f.drawn = p.lids.drawn; f.shut = !!p.lids.closed; const held = duel.live && duel.isShut(p.i, now());
     if (!held || (p.lids.closed && p.lids.closed.deep >= p.lids.both)) { p.strip.eyes(cam, f); if (p.box.clientHeight) p.strip.print(); }
     keep(p, t, f, !!p.lids.closed);
     if (stage === 'load' && e?.type === 'open' && p.loaded < ROUNDS) { p.loaded++; p.got = now(); play('load', p.loaded, ear(p.i)); showLoad(); }
