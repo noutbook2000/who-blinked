@@ -66,6 +66,10 @@ test('a real blink clears an old bluff, but a later bluff counts', () => {
   const d = new Duel(); d.begin(0); d.bluff(1, 2000); d.blink(1, 2050); d.open(1, 2120);
   d.bluff(1, 2800); assert.equal(d.shoot(0, 3300).fooled, true); assert.deepEqual(d.fooled, [1, 0]);
 });
+test('eyes that open slowly after a real blink do not look like a bluff', () => {
+  const d = new Duel(); d.begin(0); d.blink(1, 2000); d.open(1, 2130); d.bluff(1, 2160); d.bluff(1, 2190);
+  const r = d.shoot(0, 2001 + RULES.hold); assert.equal(r.type, 'miss'); assert.equal(r.fooled, false);
+});
 test('bluffs do not carry between rounds, but match totals do', () => {
   const d = new Duel(); d.begin(0); d.bluff(1, 2000); d.begin(9000);
   assert.equal(d.shoot(0, 9001).fooled, false); assert.deepEqual(d.fooled, [0, 0]);

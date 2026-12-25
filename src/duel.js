@@ -10,7 +10,8 @@ export const RULES = {
 export class Duel {
   constructor(rules = RULES) { this.rules = rules; this.score = [0, 0]; this.fooled = [0, 0]; this.rounds = []; this.begin(0); this.live = false; }
   begin(time) { this.began = time; this.shutAt = [-Infinity, -Infinity]; this.bluffAt = [-Infinity, -Infinity]; this.closed = [false, false]; this.readyAt = [0, 0]; this.live = true; }
-  bluff(who, time) { if (this.live && !this.closed[who]) this.bluffAt[who] = time; }
+  /** A wink or a squint, told on every picture while it lasts. Eyes that are still coming back from a blink are not a bluff. */
+  bluff(who, time) { if (this.live && !this.closed[who] && !this.isShut(who, time)) this.bluffAt[who] = time; }
   /** The eyes have closed. Once they open again, a short blink still stays on the screen for a while. */
   blink(who, time) { if (!this.live || this.closed[who]) return; this.bluffAt[who] = -Infinity; const held = this.isShut(who, time); this.closed[who] = true; if (!held) this.shutAt[who] = Math.max(time, this.began + this.rules.grace); }
   open(who, time) { if (time < this.began + this.rules.grace) this.shutAt[who] = -Infinity; this.closed[who] = false; }

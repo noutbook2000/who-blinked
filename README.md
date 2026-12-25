@@ -19,14 +19,14 @@ People at an event wait: for a match to start, for a seat, for the next talk. Mo
 | **Stream** | Two hosts settle who goes first. Chat sees every wink, and the freeze-frame ends the argument. |
 | **Office** | Somebody has to call the client back. Two rounds decide it. |
 
-It also drills something a player can use: seeing a short opening and firing at once, without firing at a bluff. Every shot shows its reaction time, and the best one of the match is what the winner walks away with.
+It also drills something a player can use: seeing a short opening and firing at once, without firing at a bluff. Every shot shows its reaction time, and the best one of the match is what the winner walks away with. Whoever fired at a wink reads "Fooled", and the last screen counts how often that happened.
 
 ## The rules
 
 1. **Load.** Blink six times. Every blink puts a round into the drum.
 2. **Stare.** Shut your eyes for a moment and the screen holds them shut for two thirds of a second.
 3. **Shoot.** Only while the other one's eyes are shut. Shoot into open eyes and you have to reload.
-4. **Bluff.** A wink or a squint is not a blink. Make them waste the shot.
+4. **Bluff.** A wink or a squint is not a blink. Make them waste the shot: the game counts how often they fall for it.
 5. **Stay.** Two rounds win.
 
 | Key | |
