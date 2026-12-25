@@ -58,3 +58,20 @@ test('whoever keeps the eyes shut stays a target', () => {
 test('two quick blinks count from the first one', () => {
   const d = new Duel(); d.begin(0); d.blink(1, 1000); d.open(1, 1100); d.blink(1, 1200); assert.equal(d.shoot(0, 1300).reaction, 300);
 });
+test('a bluff fools a shot through the inclusive time window only', () => {
+  const d = new Duel(); d.begin(0); d.bluff(1, 2000); assert.equal(d.shoot(0, 2000 + RULES.bluff).fooled, true);
+  const late = new Duel(); late.begin(0); late.bluff(1, 2000); assert.equal(late.shoot(0, 2001 + RULES.bluff).fooled, false);
+});
+test('a real blink clears an old bluff, but a later bluff counts', () => {
+  const d = new Duel(); d.begin(0); d.bluff(1, 2000); d.blink(1, 2050); d.open(1, 2120);
+  d.bluff(1, 2800); assert.equal(d.shoot(0, 3300).fooled, true); assert.deepEqual(d.fooled, [1, 0]);
+});
+test('bluffs do not carry between rounds, but match totals do', () => {
+  const d = new Duel(); d.begin(0); d.bluff(1, 2000); d.begin(9000);
+  assert.equal(d.shoot(0, 9001).fooled, false); assert.deepEqual(d.fooled, [0, 0]);
+});
+test('wink and squint are bluffs until the eyes are open or truly shut', () => {
+  const feed = (pair) => { const l = new Lids(); for (let i = 0; i < 30; i++) l.feed(i * 33, [0.3, 0.3]); for (let i = 30; i < 34; i++) l.feed(i * 33, pair); return l; };
+  assert.equal(feed([0.3, 0.05]).bluffing, true); assert.equal(feed([0.21, 0.21]).bluffing, true);
+  assert.equal(feed([0.3, 0.3]).bluffing, false); assert.equal(feed([0.03, 0.03]).bluffing, false);
+});

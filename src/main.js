@@ -1,7 +1,7 @@
 import { ahead, cameras, openCamera, openWatcher } from './camera.js';
 import { drum } from './drum.js';
 import { Duel, RULES } from './duel.js';
-import { Lids } from './lids.js';
+import { LIDS, Lids } from './lids.js';
 import { Actor, drawEyes } from './people.js';
 import { poster } from './poster.js';
 import { trace } from './face.js';
@@ -88,8 +88,9 @@ function show(t) {
 // ---------- what stands next to the words ----------
 const score = (i) => `<svg viewBox="0 0 44 100" role="img" aria-label="${NAME[i]}: ${duel.score[i]}">${[0, 1].map((k) => `<circle cx="22" cy="${25 + k * 50}" r="17" fill="${k < duel.score[i] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="6"/>`).join('')}</svg>`;
 const key = (i) => (!two && !i ? '' : touch ? '<small>Tap</small>' : two ? KEYS[i] : '<small>Space</small>');
+const measure = (box, value, label) => { const item = document.createElement('div'), b = document.createElement('b'), what = document.createElement('span'); item.className = 'measure'; b.textContent = value; what.textContent = label; item.append(b, what); box.append(item); };
 /** The key and the rounds of each player, on that player's own paper. */
-const plates = (missed, shot) => { seats.forEach((x, i) => { x.innerHTML = `<div class="plate${missed === i ? ' empty' : ''}" style="--c:${COLOUR[i]}">${missed === i ? '<small>Missed</small>' : shot?.winner === i ? `<small class="fast">${seconds(shot.reaction, 2)}</small>` : `<span>${key(i)}</span>`}${score(i)}</div>`; }); };
+const plates = (missed, shot, fooled = false) => { seats.forEach((x, i) => { x.innerHTML = `<div class="plate${missed === i ? ' empty' : ''}" style="--c:${COLOUR[i]}">${missed === i ? `<small>${fooled ? 'Fooled' : 'Missed'}</small>` : shot?.winner === i ? `<small class="fast">${seconds(shot.reaction, 2)}</small>` : `<span>${key(i)}</span>`}${score(i)}</div>`; }); };
 function pierce(box, x, y, size) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), parts = hole(size); s.innerHTML = `<g transform="translate(${x} ${y})">${holeSvg(parts)}</g>`; box.append(s); (box.holes ??= []).push({ x, y, parts }); strips[boxes.indexOf(box)].hit = calm ? null : { x, y, size: size * 0.8, at: now() };
 }
@@ -132,6 +133,7 @@ function picture(t) {
     const f = seen[k]; if (stage === 'proof') return;
     if (!f) { p.lost++; if (stage === 'duel' && p.lost > 14) { p.away = true; shut(p); } return; }
     if (p.away && !p.lids.closed) duel.open(p.i, now()); p.lost = 0; p.away = false; p.wide = f.wide; const e = p.lids.feed(t, f.lids, f.looks); f.now = p.lids.now; f.drawn = p.lids.drawn; f.shut = !!p.lids.closed; const held = duel.live && duel.isShut(p.i, now());
+    if (stage === 'duel' && p.lids.bluffing) duel.bluff(p.i, now());
     if (!held || (p.lids.closed && p.lids.closed.deep >= p.lids.both)) { p.strip.eyes(cam, f); if (p.box.clientHeight) p.strip.print(); }
     keep(p, t, f, !!p.lids.closed);
     if (stage === 'load' && e?.type === 'open' && p.loaded < ROUNDS) { p.loaded++; p.got = now(); play('load', p.loaded, ear(p.i)); showLoad(); }
@@ -176,7 +178,7 @@ function steady() {
 function fire(who) {
   if (stage !== 'duel') return; const r = duel.shoot(who, now());
   if (r.type === 'empty') play('empty', ear(who));
-  if (r.type === 'miss') { play('miss', ear(who)); plates(who); bang(who); stray(boxes[1 - who], 1 - who); later(RULES.reload, () => { plates(); play('cock', ear(who)); }); }
+  if (r.type === 'miss') { play('miss', ear(who)); plates(who, null, r.fooled); bang(who); stray(boxes[1 - who], 1 - who); later(RULES.reload, () => { plates(); play('cock', ear(who)); }); }
   if (r.type === 'hit') { play('shot', ear(who)); play('air', 0, 0.03); proof(r); bang(who); }
 }
 function proof(r) {
@@ -203,7 +205,9 @@ async function finish(r, d) {
   const best = Math.min(...duel.rounds.filter((x) => x.winner === r.winner).map((x) => x.reaction)); if (queue) { queue.win(r.winner, best); chairs.forget(); keepWall(); }
   const lost = players[r.loser], print = await poster({ wear: sheet.wear, colour: COLOUR[r.loser], paper: PAPER[r.loser], photo: lost.photo, stare: seconds(r.stare), reaction: seconds(r.reaction, 2), by: two ? `the one on the ${NAME[r.winner].toLowerCase()}` : r.winner ? 'you' : 'the gunman' });
   if (stage !== 'proof') return; if (!calm) { rip(board, lost.box, strips[r.loser].picture(), lost.box.holes); play('rip'); } clean(); board.style.setProperty('--c', COLOUR[r.winner]); const holder = document.createElement('div'); holder.id = 'poster'; holder.append(print); board.prepend(holder); boxes[r.winner].classList.add('winner'); again = [false, false]; go('poster', calm); later(430, () => play('slap')); later(900, () => (two || r.winner ? play('win', ear(r.winner)) : play('lose'))); if (!two && !r.winner) later(1700, () => actors[0].act('wink', now()));
-  if (two || r.winner) { const b = document.createElement('b'), what = document.createElement('span'); b.textContent = seconds(best, 2); what.textContent = best <= d.reaction ? 'The fastest shot of the day' : 'The fastest shot of the match'; $('skill').append(b, what); }
+  if (two || r.winner) measure($('skill'), seconds(best, 2), best <= d.reaction ? 'The fastest shot of the day' : 'The fastest shot of the match');
+  const fooled = two ? duel.fooled : [0, duel.fooled[1]], more = fooled[0] >= fooled[1] ? 0 : 1;
+  if (fooled[more]) measure($('skill'), fooled[more], `${fooled[more] === 1 ? 'Time' : 'Times'} ${two ? `${NAME[more]} was` : 'you were'} fooled${two && fooled[1 - more] ? `. ${NAME[1 - more]}: ${fooled[1 - more]}` : ''}`);
   const save = ['Save the poster', () => { const a = document.createElement('a'); a.download = 'who-blinked.png'; a.href = print.toDataURL('image/png'); a.click(); }, 'light'];
   if (queue) { tell(`${NAME[r.winner]} stays`, stays()); buttons(['Same two again', next], save, ...signing()); later(9000, wall); return; }
   tell(two ? `${NAME[r.winner]} wins` : r.winner ? 'You win' : 'The gunman wins', `${duel.score[r.winner]} to ${duel.score[r.loser]}. ${numbers(d)}${two && !touch ? ` Press ${KEYS.join(' and ')} for a rematch.` : ''}`);
@@ -301,6 +305,7 @@ function draw(t) {
   else if (!(stage === 'proof' && duel.rounds.at(-1)?.loser === 0)) actors[0].live(t);
   if (stage === 'duel') {
     if (!two && t > nextAct && !actors[0].kind) { const k = Math.random(), kind = k < 0.5 ? 'blink' : k < 0.75 ? 'wink' : 'squint'; actors[0].act(kind, t); if (kind === 'blink') { duel.blink(0, t); duel.open(0, t); } nextAct = t + 2000 + Math.random() * 2600; }
+    if (!two && ['wink', 'squint'].includes(actors[0].kind) && actors[0].open.some((eye) => eye < LIDS.open)) duel.bluff(0, t);
     if (t > beat) { play('heart'); if (!calm) boxes.forEach((b) => b.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.013)', offset: 0.3 }, { transform: 'none' }], { duration: 210 })); beat = t + Math.max(430, 1000 - (t - duel.began) * 0.018); }
   }
   actors.forEach((a, i) => { if (stage === 'intro' || (stage === 'free' && players[i].lost > 5) || (i === 0 && !two && players.length)) { drawEyes(strips[i], i ? 'rival' : 'gunman', a.open, a.look); if (boxes[i].clientHeight) strips[i].print(); } });

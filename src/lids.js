@@ -12,6 +12,8 @@ export class Lids {
 
   /** How open both eyes are: 1 is how this very person usually keeps them, 0 is closed. */
   get both() { return (this.now[0] + this.now[1]) / 2; }
+  /** A wink or a pair of eyes that are half shut, but not closed. */
+  get bluffing() { return !this.closed && (this.winking || this.both < this.at.open); }
   /** The same for whoever draws the eyes: a winking eye is shut, however shy the camera is about it. */
   get drawn() { if (this.closed) return [0, 0]; if (!this.winking) return this.now; const n = this.low; return this.now.map((v, i) => (i === n ? 0 : Math.max(v, this.at.open))); }
 
